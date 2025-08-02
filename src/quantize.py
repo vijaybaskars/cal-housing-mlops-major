@@ -15,7 +15,6 @@ class LinearRegressionPyTorch(nn.Module):
         return self.linear(x)
 
 def quantize_to_uint8(weights, min_val, max_val):
-    """Quantize weights to unsigned 8-bit integers."""
     scale = (max_val - min_val) / 255.0
 
     quantized = np.round((weights - min_val) / scale)
@@ -24,7 +23,6 @@ def quantize_to_uint8(weights, min_val, max_val):
     return quantized
 
 def dequantize_from_uint8(quantized_weights, min_val, max_val):
-    """Dequantize from unsigned 8-bit integers back to float."""
     scale = (max_val - min_val) / 255.0
 
     dequantized = quantized_weights.astype(np.float32) * scale + min_val
@@ -52,8 +50,7 @@ def main():
 
         unquant_params = {
             'coef': original_coef,
-            'intercept': original_intercept,
-            'model_type': 'sklearn_linear_regression'
+            'intercept': original_intercept
         }
 
         unquant_path = os.path.join(models_dir, 'unquant_params.joblib')
@@ -72,15 +69,14 @@ def main():
         print(f"Quantized coefficients dtype: {quantized_coef_uint8.dtype}")
         print(f"Quantized values range: [{quantized_coef_uint8.min()}, {quantized_coef_uint8.max()}]")
 
-        # Save quantized parameters
+        # Save quantized parameters (optimized storage)
         print("\nSaving quantized parameters...")
         quant_params = {
-            'quantized_coef': quantized_coef_uint8,
+            'qcoef': quantized_coef_uint8,          # Short key name
             'intercept': original_intercept,
-            'coef_min': coef_min,
-            'coef_max': coef_max,
-            'quantization_dtype': 'uint8',
-            'quantization_levels': 256
+            'range': (coef_min, coef_max)           # Combined min/max into a single tuple
+            # Removed: quantization_dtype (always uint8)
+            # Removed: quantization_levels (always 256 for uint8)
         }
 
         quant_path = os.path.join(models_dir, 'quant_params.joblib')
@@ -100,7 +96,7 @@ def main():
         print(f"Original RMSE: {original_rmse:.6f}")
 
         # Quantized model inference
-        print("\nQuantized model inference...")
+        print("\nQuantized model inference")
         dequantized_coef = dequantize_from_uint8(quantized_coef_uint8, coef_min, coef_max)
 
         # Create PyTorch model for inference
@@ -132,14 +128,22 @@ def main():
 
         r2_diff = original_r2 - quantized_r2
         r2_loss_percent = (r2_diff / original_r2) * 100 if original_r2 != 0 else 0
+        rmse_diff = quantized_rmse - original_rmse
+        rmse_change_percent = (rmse_diff / original_rmse) * 100 if original_rmse != 0 else 0
         size_reduction = unquant_size_kb - quant_size_kb
+        size_reduction_percent = (size_reduction / unquant_size_kb) * 100 if unquant_size_kb > 0 else 0
         compression_ratio = unquant_size_kb / quant_size_kb if quant_size_kb > 0 else 0
 
-        print(f"{'Metric':<25} {'Original Model':<20} {'Quantized Model':<20}")
-        print("-" * 65)
-        print(f"{'R-Squared Score':<25} {original_r2:<20.6f} {quantized_r2:<20.6f}")
-        print(f"{'RMSE':<25} {original_rmse:<20.6f} {quantized_rmse:<20.6f}")
-        print(f"{'Model Size (KB)':<25} {unquant_size_kb:<20.3f} {quant_size_kb:<20.3f}")
+        print(f"{'Metric':<25} {'Original Model':<20} {'Quantized Model':<20} {'Difference':<20}")
+        print("-" * 85)
+        print(f"{'R-Squared Score':<25} {original_r2:<20.6f} {quantized_r2:<20.6f} {-r2_diff:<+20.6f}")
+        print(f"{'RMSE':<25} {original_rmse:<20.6f} {quantized_rmse:<20.6f} {rmse_diff:<+20.6f}")
+        print(f"{'Model Size (KB)':<25} {unquant_size_kb:<20.3f} {quant_size_kb:<20.3f} {-size_reduction:<+20.3f}")
+        print()
+        print("IMPROVEMENT SUMMARY:")
+        print(f"R-squared loss: {r2_loss_percent:.3f}%")
+        print(f"RMSE change: {rmse_change_percent:+.3f}%")
+        print(f"Size reduction: {size_reduction_percent:.1f}%")
 
     except Exception as e:
         print(f"Error during quantization: {e}")

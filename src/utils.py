@@ -9,7 +9,7 @@ import joblib
 import os
 
 def load_data():
-    print("\nLoading the dataset")
+    print("Loading the dataset")
     housing = fetch_california_housing()
     X = housing.data
     y = housing.target
@@ -27,8 +27,6 @@ def load_data():
 
     print(f"Training set size: {X_train_scaled.shape}")
     print(f"Test set size: {X_test_scaled.shape}")
-    print(f"Feature means after scaling: {X_train_scaled.mean(axis=0)}")
-    print(f"Feature stds after scaling: {X_train_scaled.std(axis=0)}")
 
     return X_train_scaled, X_test_scaled, y_train, y_test, scaler
 
