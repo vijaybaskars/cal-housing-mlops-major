@@ -11,13 +11,14 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 from utils import load_data, train_model, evaluate_model
 
 def test_load_data():
-    X_train, X_test, y_train, y_test = load_data()
+    X_train, X_test, y_train, y_test, scaler = load_data()
 
-    # Check we get 4 outputs
+    # Check we get 5 outputs
     assert X_train is not None
     assert X_test is not None
     assert y_train is not None
     assert y_test is not None
+    assert scaler is not None
 
     # Check shapes make sense
     assert X_train.shape[0] > 0, "Should have training samples"
@@ -25,14 +26,14 @@ def test_load_data():
     assert X_train.shape[1] == 8, "California housing has 8 features"
 
 def test_train_model():
-    X_train, X_test, y_train, y_test = load_data()
+    X_train, X_test, y_train, y_test, scaler = load_data()
     model = train_model(X_train, y_train)
 
     # Check it returns a LinearRegression
     assert isinstance(model, LinearRegression), "Should return LinearRegression instance"
 
 def test_model_has_coefficients():
-    X_train, X_test, y_train, y_test = load_data()
+    X_train, X_test, y_train, y_test, scaler = load_data()
     model = train_model(X_train, y_train)
 
     # Check model was trained (has coefficients)
@@ -42,7 +43,7 @@ def test_model_has_coefficients():
     assert len(model.coef_) == 8, "Should have 8 coefficients for 8 features"
 
 def test_evaluate_model():
-    X_train, X_test, y_train, y_test = load_data()
+    X_train, X_test, y_train, y_test, scaler = load_data()
     model = train_model(X_train, y_train)
     rmse, r2 = evaluate_model(model, X_test, y_test)
 
