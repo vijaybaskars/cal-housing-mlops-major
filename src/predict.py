@@ -10,7 +10,7 @@ def main():
     try:
         # Load model and test data
         print("\nLoading trained model and test data...")
-        model, X_test, y_test = load_model_and_data()
+        model, X_test, y_test, scaler = load_model_and_data()
 
         # Make predictions
         print("Making predictions on test set...")

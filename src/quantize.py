@@ -15,19 +15,19 @@ class LinearRegressionPyTorch(nn.Module):
         return self.linear(x)
 
 def quantize_to_uint8(weights, min_val, max_val):
+    """Quantize weights to unsigned 8-bit integers."""
     scale = (max_val - min_val) / 255.0
-    zero_point = min_val
 
-    quantized = np.round((weights - zero_point) / scale)
+    quantized = np.round((weights - min_val) / scale)
     quantized = np.clip(quantized, 0, 255).astype(np.uint8)
 
     return quantized
 
 def dequantize_from_uint8(quantized_weights, min_val, max_val):
+    """Dequantize from unsigned 8-bit integers back to float."""
     scale = (max_val - min_val) / 255.0
-    zero_point = min_val
 
-    dequantized = quantized_weights.astype(np.float32) * scale + zero_point
+    dequantized = quantized_weights.astype(np.float32) * scale + min_val
 
     return dequantized
 
@@ -40,7 +40,7 @@ def main():
     print("=" * 80)
 
     try:
-        model, X_test, y_test = load_model_and_data()
+        model, X_test, y_test, scaler = load_model_and_data()
 
         original_coef = model.coef_.copy()
         original_intercept = model.intercept_
