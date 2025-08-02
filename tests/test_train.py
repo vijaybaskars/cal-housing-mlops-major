@@ -50,6 +50,9 @@ def test_evaluate_model():
     assert rmse is not None, "Should return RMSE"
     assert r2 is not None, "Should return R-Squared"
     assert rmse >= 0, "RMSE should be non-negative"
+    
+    # Check R-Squared threshold
+    assert r2 > 0.5, f"Model R-Squared score ({r2:.4f}) should exceed 0.5 threshold"
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
